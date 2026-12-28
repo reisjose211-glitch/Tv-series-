@@ -22,6 +22,7 @@ a key saved there takes priority. Free keys are available at <https://www.themov
    choose `main` and `/ (root)`, then Save.
 3. After a minute the app is live at `https://<your-username>.github.io/<repository-name>/`.
    On your phone, open it and choose **Add to Home Screen**.
+   On a computer, open **Settings → Install Binged** in Chrome or Edge to get a desktop shortcut.
 
 ## Run locally
 

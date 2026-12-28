@@ -582,12 +582,40 @@ function setStatus(id, status) {
 }
 
 /* ---------- Dialogs: settings, manual add ---------- */
+// Chrome and Edge hand us an install prompt; other browsers only install from their own menus.
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', (ev) => {
+  ev.preventDefault();
+  installPrompt = ev;
+  const box = $('#install-box');
+  if (box) box.innerHTML = installHtml();
+});
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  const box = $('#install-box');
+  if (box) box.innerHTML = installHtml();
+  toast('Binged is installed');
+});
+
+function installHtml() {
+  const note = (t) => `<p class="muted" style="font-size:.85rem">${t}</p>`;
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return note('You are using the installed app.');
+  if (installPrompt) return '<button class="btn primary" data-act="install">Install Binged</button>' + note('Adds an icon that opens Binged in its own window.');
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return note('In Safari, tap Share, then <b>Add to Home Screen</b>.');
+  if (/Android/.test(ua)) return note('Open your browser menu and choose <b>Add to Home screen</b> or <b>Install app</b>.');
+  if (/Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg/.test(ua)) return note('In the menu bar, choose <b>File → Add to Dock</b>.');
+  return note('In Chrome or Edge, use the install icon in the address bar, or the browser menu. If Binged is already installed, open it from your desktop or apps list.');
+}
+
 function openSettings() {
   const s = db.settings;
   const m = $('#modal');
   m.innerHTML = `<button class="icon-btn close" data-act="close" aria-label="Close">✕</button>
     <div class="sheet-body">
       <h2>Settings</h2>
+      <h3>App shortcut</h3>
+      <div class="stack" id="install-box">${installHtml()}</div>
       <h3>TMDB API key</h3>
       <div class="stack">
         <input class="field" id="key-input" value="${esc(s.apiKey)}" placeholder="${BUILT_IN_KEY ? 'Using the built-in key' : 'Paste your TMDB API key'}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="TMDB API key">
@@ -671,6 +699,14 @@ const actions = {
   tab(el) { ui.tab = el.dataset.tab; $('#view').scrollTop = 0; render(); },
   open(el) { openDetail(el.dataset.id); },
   close(el) { el.closest('dialog').close(); },
+  async install() {
+    if (!installPrompt) return;
+    const prompt = installPrompt;
+    installPrompt = null; // a prompt can only be used once
+    await prompt.prompt();
+    const box = $('#install-box');
+    if (box) box.innerHTML = installHtml();
+  },
   'clear-search'(el) {
     const input = el.previousElementSibling;
     input.value = '';
